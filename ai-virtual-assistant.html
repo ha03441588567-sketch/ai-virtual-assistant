@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AIVA — AI Virtual Assistant by Karam Abbasi</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;700&family=Playfair+Display:wght@700;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0a0f;
+  --surface: #111118;
+  --card: #16161f;
+  --border: #1e1e2e;
+  --accent: #6ee7b7;
+  --accent2: #818cf8;
+  --accent3: #f9a8d4;
+  --accent4: #fbbf24;
+  --text: #f1f5f9;
+  --muted: #64748b;
+  --dim: #94a3b8;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { background:var(--bg); color:var(--text); font-family:'DM Sans',sans-serif; min-height:100vh; overflow-x:hidden; }
+
+/* BG */
+body::before {
+  content:'';
+  position:fixed; inset:0;
+  background: radial-gradient(ellipse 80% 50% at 20% 20%, rgba(110,231,183,0.06) 0%, transparent 60%),
+              radial-gradient(ellipse 60% 40% at 80% 80%, rgba(129,140,248,0.06) 0%, transparent 60%);
+  pointer-events:none; z-index:0;
+}
+
+@keyframes fadeUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.5} }
+@keyframes spin { to{transform:rotate(360deg)} }
+@keyframes slideIn { from{opacity:0;transform:translateX(-10px)} to{opacity:1;transform:translateX(0)} }
+@keyframes typing { from{width:0} to{width:100%} }
+
+/* NAV */
+nav {
+  display:flex; justify-content:space-between; align-items:center;
+  padding:20px 48px; border-bottom:1px solid var(--border);
+  position:relative; z-index:10;
+  backdrop-filter:blur(10px);
+}
+.logo { font-family:'Playfair Display',serif; font-size:1.4rem; font-weight:900; letter-spacing:-0.02em; }
+.logo span { color:var(--accent); }
+.nav-right { display:flex; gap:12px; align-items:center; }
+.nav-tag { font-size:0.7rem; color:var(--accent); border:1px solid rgba(110,231,183,0.3); padding:4px 12px; border-radius:20px; letter-spacing:0.1em; text-transform:uppercase; }
+.nav-by { font-size:0.72rem; color:var(--muted); }
+
+/* HERO */
+.hero { padding:80px 48px 40px; position:relative; z-index:1; max-width:1100px; margin:0 auto; }
+.hero-eyebrow { font-size:0.72rem; color:var(--accent); letter-spacing:0.2em; text-transform:uppercase; margin-bottom:20px; opacity:0; animation:fadeUp 0.6s 0.1s forwards; display:flex; align-items:center; gap:8px; }
+.hero-eyebrow::before { content:''; width:24px; height:1px; background:var(--accent); }
+h1 { font-family:'Playfair Display',serif; font-size:clamp(3rem,6vw,5rem); font-weight:900; line-height:1.05; letter-spacing:-0.03em; margin-bottom:24px; opacity:0; animation:fadeUp 0.7s 0.2s forwards; }
+h1 em { font-style:normal; color:var(--accent); }
+h1 .dim { color:var(--muted); font-weight:700; }
+.hero-sub { font-size:1rem; color:var(--dim); max-width:560px; line-height:1.8; margin-bottom:48px; opacity:0; animation:fadeUp 0.7s 0.3s forwards; }
+
+/* TABS */
+.tabs-wrapper { position:relative; z-index:1; max-width:1100px; margin:0 auto; padding:0 48px 80px; }
+.tabs { display:flex; gap:4px; margin-bottom:32px; background:var(--surface); padding:6px; border-radius:12px; border:1px solid var(--border); width:fit-content; }
+.tab {
+  padding:10px 20px; border-radius:8px; border:none; background:transparent;
+  color:var(--muted); font-family:'DM Sans',sans-serif; font-size:0.82rem; font-weight:500;
+  cursor:pointer; transition:all 0.2s; white-space:nowrap;
+}
+.tab.active { background:var(--card); color:var(--text); box-shadow:0 2px 8px rgba(0,0,0,0.3); }
+.tab:hover:not(.active) { color:var(--dim); }
+
+/* PANELS */
+.panel { display:none; }
+.panel.active { display:grid; grid-template-columns:1fr 1fr; gap:24px; animation:fadeUp 0.4s forwards; }
+
+/* CHAT PANEL */
+.chat-box {
+  background:var(--card); border:1px solid var(--border); border-radius:16px;
+  display:flex; flex-direction:column; height:520px; overflow:hidden;
+}
+.chat-header {
+  padding:16px 20px; border-bottom:1px solid var(--border);
+  display:flex; align-items:center; gap:12px;
+}
+.ai-dot { width:10px; height:10px; background:var(--accent); border-radius:50%; animation:pulse 2s infinite; }
+.chat-title { font-size:0.85rem; font-weight:500; }
+.chat-model { font-size:0.7rem; color:var(--muted); margin-left:auto; }
+.chat-messages { flex:1; padding:20px; overflow-y:auto; display:flex; flex-direction:column; gap:16px; }
+.chat-messages::-webkit-scrollbar { width:4px; }
+.chat-messages::-webkit-scrollbar-thumb { background:var(--border); border-radius:2px; }
+.msg { max-width:85%; }
+.msg.ai { align-self:flex-start; }
+.msg.user { align-self:flex-end; }
+.msg-bubble {
+  padding:12px 16px; border-radius:12px; font-size:0.83rem; line-height:1.6;
+}
+.msg.ai .msg-bubble { background:var(--surface); border:1px solid var(--border); color:var(--dim); border-radius:4px 12px 12px 12px; }
+.msg.user .msg-bubble { background:rgba(110,231,183,0.15); border:1px solid rgba(110,231,183,0.25); color:var(--text); border-radius:12px 4px 12px 12px; }
+.msg-label { font-size:0.65rem; color:var(--muted); margin-bottom:4px; letter-spacing:0.05em; text-transform:uppercase; }
+.chat-input-row { padding:16px; border-top:1px solid var(--border); display:flex; gap:8px; }
+.chat-input {
+  flex:1; background:var(--surface); border:1px solid var(--border); border-radius:8px;
+  padding:10px 14px; color:var(--text); font-family:'DM Sans',sans-serif; font-size:0.82rem;
+  outline:none; transition:border-color 0.2s;
+}
+.chat-input:focus { border-color:rgba(110,231,183,0.4); }
+.chat-input::placeholder { color:var(--muted); }
+.send-btn {
+  background:var(--accent); color:#0a0a0f; border:none; border-radius:8px;
+  padding:10px 16px; font-size:0.8rem; font-weight:700; cursor:pointer;
+  font-family:'DM Sans',sans-serif; transition:opacity 0.2s;
+}
+.send-btn:hover { opacity:0.85; }
+.send-btn:disabled { opacity:0.5; cursor:not-allowed; }
+
+/* INFO PANEL */
+.info-panel { display:flex; flex-direction:column; gap:16px; }
+.info-card {
+  background:var(--card); border:1px solid var(--border); border-radius:12px;
+  padding:20px;
+}
+.info-card-label { font-size:0.65rem; color:var(--accent); letter-spacing:0.15em; text-transform:uppercase; margin-bottom:8px; }
+.info-card-title { font-family:'Playfair Display',serif; font-size:1.1rem; font-weight:700; margin-bottom:8px; }
+.info-card-desc { font-size:0.78rem; color:var(--dim); line-height:1.7; }
+.feature-list { list-style:none; margin-top:12px; }
+.feature-list li { font-size:0.76rem; color:var(--muted); padding:5px 0; display:flex; gap:8px; align-items:flex-start; border-bottom:1px solid var(--border); }
+.feature-list li:last-child { border:none; }
+.feature-list li::before { content:'→'; color:var(--accent); flex-shrink:0; }
+
+/* PROMPT PANEL */
+.prompt-panel { grid-column:1/-1; display:grid; grid-template-columns:1fr 1fr; gap:24px; }
+.prompt-builder { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:24px; }
+.pb-title { font-size:0.85rem; font-weight:600; margin-bottom:16px; display:flex; align-items:center; gap:8px; }
+.pb-title span { color:var(--accent2); }
+.pb-label { font-size:0.7rem; color:var(--muted); text-transform:uppercase; letter-spacing:0.1em; margin-bottom:6px; margin-top:16px; }
+.pb-select, .pb-textarea {
+  width:100%; background:var(--surface); border:1px solid var(--border); border-radius:8px;
+  padding:10px 14px; color:var(--text); font-family:'DM Sans',sans-serif; font-size:0.82rem;
+  outline:none; transition:border-color 0.2s;
+}
+.pb-select:focus, .pb-textarea:focus { border-color:rgba(129,140,248,0.4); }
+.pb-textarea { resize:vertical; min-height:80px; }
+.pb-select option { background:var(--card); }
+.pb-btn {
+  width:100%; margin-top:16px; background:var(--accent2); color:#fff; border:none;
+  border-radius:8px; padding:12px; font-family:'DM Sans',sans-serif; font-size:0.82rem;
+  font-weight:600; cursor:pointer; transition:opacity 0.2s;
+}
+.pb-btn:hover { opacity:0.85; }
+.prompt-output { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:24px; }
+.po-title { font-size:0.85rem; font-weight:600; margin-bottom:16px; display:flex; align-items:center; gap:8px; }
+.po-title span { color:var(--accent3); }
+.po-box {
+  background:var(--surface); border:1px solid var(--border); border-radius:8px;
+  padding:16px; min-height:200px; font-size:0.8rem; color:var(--dim); line-height:1.8;
+  white-space:pre-wrap; font-family:'DM Sans',sans-serif;
+}
+.po-copy {
+  margin-top:12px; background:transparent; border:1px solid var(--border); color:var(--dim);
+  border-radius:8px; padding:10px 16px; font-family:'DM Sans',sans-serif; font-size:0.78rem;
+  cursor:pointer; transition:all 0.2s; width:100%;
+}
+.po-copy:hover { border-color:var(--accent3); color:var(--accent3); }
+
+/* CONTENT PANEL */
+.content-panel { grid-column:1/-1; display:grid; grid-template-columns:300px 1fr; gap:24px; }
+.content-sidebar { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:20px; }
+.cs-title { font-size:0.85rem; font-weight:600; margin-bottom:16px; }
+.content-type-btn {
+  width:100%; text-align:left; background:transparent; border:1px solid var(--border);
+  color:var(--dim); border-radius:8px; padding:10px 14px; margin-bottom:8px;
+  font-family:'DM Sans',sans-serif; font-size:0.8rem; cursor:pointer; transition:all 0.2s;
+  display:flex; align-items:center; gap:10px;
+}
+.content-type-btn:hover, .content-type-btn.active { background:var(--surface); border-color:var(--accent4); color:var(--text); }
+.content-type-btn .icon { font-size:1rem; }
+.content-main { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:24px; display:flex; flex-direction:column; gap:16px; }
+.cm-topic-row { display:flex; gap:12px; }
+.cm-input {
+  flex:1; background:var(--surface); border:1px solid var(--border); border-radius:8px;
+  padding:10px 14px; color:var(--text); font-family:'DM Sans',sans-serif; font-size:0.82rem;
+  outline:none; transition:border-color 0.2s;
+}
+.cm-input:focus { border-color:rgba(251,191,36,0.4); }
+.cm-generate {
+  background:var(--accent4); color:#0a0a0f; border:none; border-radius:8px;
+  padding:10px 20px; font-family:'DM Sans',sans-serif; font-size:0.82rem;
+  font-weight:700; cursor:pointer; transition:opacity 0.2s; white-space:nowrap;
+}
+.cm-generate:hover { opacity:0.85; }
+.cm-output {
+  flex:1; background:var(--surface); border:1px solid var(--border); border-radius:8px;
+  padding:16px; min-height:300px; font-size:0.82rem; color:var(--dim); line-height:1.9;
+  white-space:pre-wrap; overflow-y:auto; font-family:'DM Sans',sans-serif;
+}
+.cm-actions { display:flex; gap:8px; }
+.cm-action-btn {
+  flex:1; background:transparent; border:1px solid var(--border); color:var(--muted);
+  border-radius:8px; padding:10px; font-family:'DM Sans',sans-serif; font-size:0.76rem;
+  cursor:pointer; transition:all 0.2s;
+}
+.cm-action-btn:hover { border-color:var(--accent4); color:var(--accent4); }
+
+/* LOADING */
+.loading { display:flex; gap:4px; align-items:center; padding:4px 0; }
+.loading span { width:6px; height:6px; background:var(--accent); border-radius:50%; animation:pulse 1s infinite; }
+.loading span:nth-child(2) { animation-delay:0.2s; }
+.loading span:nth-child(3) { animation-delay:0.4s; }
+
+/* FOOTER */
+.footer-strip {
+  border-top:1px solid var(--border); padding:24px 48px;
+  display:flex; justify-content:space-between; align-items:center;
+  position:relative; z-index:1; max-width:1100px; margin:0 auto;
+  font-size:0.72rem; color:var(--muted);
+}
+.footer-strip a { color:var(--accent); text-decoration:none; }
+
+@media(max-width:768px) {
+  nav, .hero, .tabs-wrapper { padding-left:16px; padding-right:16px; }
+  .panel.active, .prompt-panel, .content-panel { grid-template-columns:1fr; }
+  h1 { font-size:2.4rem; }
+  .tabs { flex-wrap:wrap; width:100%; }
+}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">AI<span>VA</span></div>
+  <div class="nav-right">
+    <div class="nav-tag">Live Demo</div>
+    <div class="nav-by">by Karam Abbasi</div>
+  </div>
+</nav>
+
+<section class="hero">
+  <div class="hero-eyebrow">AI Virtual Assistant Suite</div>
+  <h1>Your Business,<br><em>Automated</em> with<br><span class="dim">AI.</span></h1>
+  <p class="hero-sub">4-in-1 AI tool — Virtual Assistant, ChatGPT integration, Prompt Engineering & Content Creation. Built for businesses that want results.</p>
+</section>
+
+<div class="tabs-wrapper">
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('va')">🤖 AI VA</button>
+    <button class="tab" onclick="switchTab('prompt')">✍️ Prompt Writer</button>
+    <button class="tab" onclick="switchTab('content')">📝 Content Assistant</button>
+  </div>
+
+  <!-- AI VA PANEL -->
+  <div class="panel active" id="panel-va">
+    <div class="chat-box">
+      <div class="chat-header">
+        <div class="ai-dot"></div>
+        <div class="chat-title">AIVA — Your AI Assistant</div>
+        <div class="chat-model">GPT-4 Powered</div>
+      </div>
+      <div class="chat-messages" id="chatMessages">
+        <div class="msg ai">
+          <div class="msg-label">AIVA</div>
+          <div class="msg-bubble">Hello! I'm AIVA, your AI Virtual Assistant. I can help you with customer support, research, scheduling, writing, and much more. What can I help you with today?</div>
+        </div>
+      </div>
+      <div class="chat-input-row">
+        <input class="chat-input" id="chatInput" placeholder="Ask me anything..." onkeydown="if(event.key==='Enter')sendMessage()">
+        <button class="send-btn" id="sendBtn" onclick="sendMessage()">Send</button>
+      </div>
+    </div>
+    <div class="info-panel">
+      <div class="info-card">
+        <div class="info-card-label">What is AIVA?</div>
+        <div class="info-card-title">AI Virtual Assistant</div>
+        <div class="info-card-desc">A fully custom ChatGPT-powered assistant trained for your business — handles support, research, scheduling, and any task you need.</div>
+        <ul class="feature-list">
+          <li>24/7 customer support automation</li>
+          <li>Lead qualification & follow-up</li>
+          <li>Meeting scheduling & reminders</li>
+          <li>Research & data summarization</li>
+          <li>Email drafting & responses</li>
+        </ul>
+      </div>
+      <div class="info-card">
+        <div class="info-card-label">Delivery</div>
+        <div class="info-card-title">Ready in 3–5 Days</div>
+        <div class="info-card-desc">Custom-built for your business. Integrated into your website, WhatsApp, Slack, or any platform you use.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PROMPT PANEL -->
+  <div class="panel" id="panel-prompt">
+    <div class="prompt-panel">
+      <div class="prompt-builder">
+        <div class="pb-title">⚙️ Prompt <span>Builder</span></div>
+        <div class="pb-label">Use Case</div>
+        <select class="pb-select" id="promptUseCase">
+          <option>Customer Support</option>
+          <option>Sales & Marketing</option>
+          <option>Content Creation</option>
+          <option>Data Analysis</option>
+          <option>HR & Recruitment</option>
+          <option>Real Estate</option>
+          <option>Healthcare</option>
+          <option>E-commerce</option>
+        </select>
+        <div class="pb-label">Tone</div>
+        <select class="pb-select" id="promptTone">
+          <option>Professional</option>
+          <option>Friendly</option>
+          <option>Persuasive</option>
+          <option>Concise</option>
+          <option>Detailed</option>
+        </select>
+        <div class="pb-label">Your Goal</div>
+        <textarea class="pb-textarea" id="promptGoal" placeholder="e.g. Handle customer complaints about delayed orders..."></textarea>
+        <button class="pb-btn" onclick="generatePrompt()">✨ Generate Prompt</button>
+      </div>
+      <div class="prompt-output">
+        <div class="po-title">📋 Generated <span>Prompt</span></div>
+        <div class="po-box" id="promptOutput">Your AI-optimized prompt will appear here. Fill in the fields on the left and click Generate.</div>
+        <button class="po-copy" onclick="copyPrompt()">Copy Prompt</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTENT PANEL -->
+  <div class="panel" id="panel-content">
+    <div class="content-panel">
+      <div class="content-sidebar">
+        <div class="cs-title">Content Type</div>
+        <button class="content-type-btn active" onclick="selectContentType(this,'blog')" data-type="blog"><span class="icon">📝</span> Blog Post</button>
+        <button class="content-type-btn" onclick="selectContentType(this,'email')" data-type="email"><span class="icon">📧</span> Email</button>
+        <button class="content-type-btn" onclick="selectContentType(this,'social')" data-type="social"><span class="icon">📱</span> Social Media</button>
+        <button class="content-type-btn" onclick="selectContentType(this,'ad')" data-type="ad"><span class="icon">📣</span> Ad Copy</button>
+        <button class="content-type-btn" onclick="selectContentType(this,'product')" data-type="product"><span class="icon">🛍️</span> Product Desc</button>
+      </div>
+      <div class="content-main">
+        <div class="cm-topic-row">
+          <input class="cm-input" id="contentTopic" placeholder="Enter your topic, product, or idea...">
+          <button class="cm-generate" onclick="generateContent()">Generate ✨</button>
+        </div>
+        <div class="cm-output" id="contentOutput">Your AI-generated content will appear here. Select a content type, enter your topic, and click Generate.</div>
+        <div class="cm-actions">
+          <button class="cm-action-btn" onclick="copyContent()">📋 Copy</button>
+          <button class="cm-action-btn" onclick="regenerateContent()">🔄 Regenerate</button>
+          <button class="cm-action-btn" onclick="makeContentLonger()">📏 Make Longer</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="footer-strip">
+  <span>AIVA — AI Virtual Assistant Suite</span>
+  <span>Built by <a href="https://github.com/KaramHussainAbbasi">Karam Abbasi</a> · Available on Upwork & Fiverr</span>
+</div>
+
+<script>
+// ===== TAB SWITCHING =====
+function switchTab(tab) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('panel-' + tab).classList.add('active');
+  event.target.classList.add('active');
+}
+
+// ===== CHAT =====
+let chatHistory = [
+  { role: "system", content: "You are AIVA, a professional AI Virtual Assistant. You help businesses with customer support, research, scheduling, writing, and automation. Be concise, helpful, and professional. Keep responses under 100 words." }
+];
+
+async function sendMessage() {
+  const input = document.getElementById('chatInput');
+  const msg = input.value.trim();
+  if (!msg) return;
+
+  addMessage('user', msg);
+  input.value = '';
+  document.getElementById('sendBtn').disabled = true;
+
+  chatHistory.push({ role: "user", content: msg });
+
+  const loadingId = addLoading();
+
+  try {
+    const res = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "claude-sonnet-4-20250514",
+        max_tokens: 1000,
+        system: "You are AIVA, a professional AI Virtual Assistant for businesses. Help with customer support, research, scheduling, writing, and automation. Be concise and professional. Max 80 words per response.",
+        messages: chatHistory.filter(m => m.role !== 'system')
+      })
+    });
+    const data = await res.json();
+    const reply = data.content[0].text;
+    chatHistory.push({ role: "assistant", content: reply });
+    removeLoading(loadingId);
+    addMessage('ai', reply);
+  } catch(e) {
+    removeLoading(loadingId);
+    addMessage('ai', "I'm ready to assist! For a live demo, please connect the API. I can handle customer support, research, scheduling, and much more for your business.");
+  }
+  document.getElementById('sendBtn').disabled = false;
+}
+
+function addMessage(role, text) {
+  const msgs = document.getElementById('chatMessages');
+  const div = document.createElement('div');
+  div.className = `msg ${role}`;
+  div.innerHTML = `<div class="msg-label">${role === 'ai' ? 'AIVA' : 'You'}</div><div class="msg-bubble">${text}</div>`;
+  div.style.animation = 'slideIn 0.3s forwards';
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function addLoading() {
+  const msgs = document.getElementById('chatMessages');
+  const div = document.createElement('div');
+  div.className = 'msg ai';
+  div.id = 'loading-msg';
+  div.innerHTML = `<div class="msg-label">AIVA</div><div class="msg-bubble"><div class="loading"><span></span><span></span><span></span></div></div>`;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+  return 'loading-msg';
+}
+
+function removeLoading(id) {
+  const el = document.getElementById(id);
+  if (el) el.remove();
+}
+
+// ===== PROMPT GENERATOR =====
+async function generatePrompt() {
+  const useCase = document.getElementById('promptUseCase').value;
+  const tone = document.getElementById('promptTone').value;
+  const goal = document.getElementById('promptGoal').value;
+  const output = document.getElementById('promptOutput');
+
+  output.textContent = 'Generating your optimized prompt...';
+
+  const systemPrompt = `You are an expert prompt engineer. Generate a highly effective, production-ready ChatGPT prompt based on the user's requirements. Return ONLY the prompt itself, no explanations.`;
+  const userMsg = `Create a ${tone.toLowerCase()} prompt for ${useCase} use case. Goal: ${goal || 'General assistance'}. Make it specific, clear, and optimized for best AI results.`;
+
+  try {
+    const res = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "claude-sonnet-4-20250514",
+        max_tokens: 1000,
+        system: systemPrompt,
+        messages: [{ role: "user", content: userMsg }]
+      })
+    });
+    const data = await res.json();
+    output.textContent = data.content[0].text;
+  } catch(e) {
+    output.textContent = `You are a ${tone.toLowerCase()} AI assistant specialized in ${useCase}. ${goal ? 'Your primary objective is to: ' + goal + '.' : ''} Always respond clearly, accurately, and helpfully. Maintain a ${tone.toLowerCase()} tone throughout all interactions. Ask clarifying questions when needed to provide the most relevant assistance.`;
+  }
+}
+
+function copyPrompt() {
+  const text = document.getElementById('promptOutput').textContent;
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.querySelector('.po-copy');
+    btn.textContent = '✅ Copied!';
+    setTimeout(() => btn.textContent = 'Copy Prompt', 2000);
+  });
+}
+
+// ===== CONTENT GENERATOR =====
+let currentContentType = 'blog';
+
+function selectContentType(btn, type) {
+  document.querySelectorAll('.content-type-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  currentContentType = type;
+}
+
+const contentTypeLabels = {
+  blog: 'blog post',
+  email: 'professional email',
+  social: 'social media post (LinkedIn/Twitter)',
+  ad: 'advertisement copy',
+  product: 'product description'
+};
+
+async function generateContent() {
+  const topic = document.getElementById('contentTopic').value.trim();
+  if (!topic) { alert('Please enter a topic!'); return; }
+  const output = document.getElementById('contentOutput');
+  output.textContent = 'Generating content...';
+
+  const typeLabel = contentTypeLabels[currentContentType];
+
+  try {
+    const res = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "claude-sonnet-4-20250514",
+        max_tokens: 1000,
+        system: `You are an expert content writer. Write high-quality, engaging ${typeLabel} content. Be professional and compelling. No preamble, just the content.`,
+        messages: [{ role: "user", content: `Write a ${typeLabel} about: ${topic}` }]
+      })
+    });
+    const data = await res.json();
+    output.textContent = data.content[0].text;
+  } catch(e) {
+    output.textContent = `# ${topic}\n\nThis is where your AI-generated ${typeLabel} will appear. The content assistant creates professional, engaging content tailored to your topic and audience.\n\nConnect the API to see live AI-generated content for your business.`;
+  }
+}
+
+async function regenerateContent() {
+  const topic = document.getElementById('contentTopic').value.trim();
+  if (topic) generateContent();
+}
+
+async function makeContentLonger() {
+  const output = document.getElementById('contentOutput');
+  const current = output.textContent;
+  if (!current || current.includes('appear here')) return;
+  output.textContent = 'Expanding content...';
+
+  try {
+    const res = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "claude-sonnet-4-20250514",
+        max_tokens: 1000,
+        system: "Expand and improve the given content, making it longer and more detailed while maintaining the same tone and style.",
+        messages: [{ role: "user", content: `Expand this content:\n\n${current}` }]
+      })
+    });
+    const data = await res.json();
+    output.textContent = data.content[0].text;
+  } catch(e) {
+    output.textContent = current + '\n\n[Connect API to expand content automatically]';
+  }
+}
+
+function copyContent() {
+  const text = document.getElementById('contentOutput').textContent;
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.querySelector('.cm-actions .cm-action-btn');
+    btn.textContent = '✅ Copied!';
+    setTimeout(() => btn.textContent = '📋 Copy', 2000);
+  });
+}
+</script>
+</body>
+</html>
